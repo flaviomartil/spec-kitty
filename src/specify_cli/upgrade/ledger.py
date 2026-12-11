@@ -48,7 +48,7 @@ from __future__ import annotations
 import hashlib
 import inspect
 import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -463,7 +463,7 @@ def clone_local_effect_in_place(migration: object, project_root: Path | str) -> 
         return False
 
 
-def assemble_report(migrations: list[object], project_root: Path | str) -> list[LedgerReportRow]:
+def assemble_report(migrations: Sequence[object], project_root: Path | str) -> list[LedgerReportRow]:
     """Assemble declared/applied/partition/in-place/drift rows for the read surface (D2).
 
     ``in_place_here`` is meaningful only for a clone-local migration: ``detect()``
@@ -508,7 +508,7 @@ class RetiredLedgerRow:
     cli_version: str
 
 
-def retired_records(migrations: list[object], project_root: Path | str) -> list[RetiredLedgerRow]:
+def retired_records(migrations: Sequence[object], project_root: Path | str) -> list[RetiredLedgerRow]:
     """Records, in both partitions, of migrations no longer declared (removed below the upgrade floor).
 
     A record matches a declared migration by its id or its drift identity; every
