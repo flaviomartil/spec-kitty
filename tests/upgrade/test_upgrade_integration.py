@@ -55,17 +55,86 @@ def test_target_validator_refuses_malformed_before_selection(current: str, targe
     assert all(character.isprintable() for character in error)
 
 
-@pytest.mark.parametrize("target", ["3.2.7rc1", "3.2.7rc2", "3.2.7", "3.2.8", "99.0"])
+@pytest.mark.parametrize("target", ["4.0.0rc1", "4.0.0rc2", "4.0.0", "4.0.1", "99.0"])
 def test_target_validator_keeps_equal_and_higher_eligibility(target: str) -> None:
     from specify_cli.upgrade.runner import validate_upgrade_target
 
-    assert validate_upgrade_target("3.2.7rc1", target) is None
+    assert validate_upgrade_target("4.0.0rc1", target) is None
 
 
 def test_target_validator_diagnoses_malformed_known_current() -> None:
     from specify_cli.upgrade.runner import validate_upgrade_target
 
     assert validate_upgrade_target("broken", "3.2.7rc1") == "Invalid project metadata version: broken"
+
+
+@pytest.mark.parametrize("current", ["0.6.4", "2.0.11", "3.2.6.2", "3.2.7rc1"])
+def test_target_validator_refuses_a_project_below_the_upgrade_floor(current: str) -> None:
+    """A project last upgraded before 3.2.7 is refused, naming the release to upgrade through."""
+    from specify_cli.upgrade.runner import UPGRADE_FLOOR_REFUSED, UPGRADE_FLOOR_VERSION, validate_upgrade_target
+
+    error = validate_upgrade_target(current, "4.0.0")
+
+    assert error is not None
+    assert error.startswith(f"{UPGRADE_FLOOR_REFUSED}: ")
+    assert current in error
+    assert f"spec-kitty-cli=={UPGRADE_FLOOR_VERSION}" in error
+    assert "spec-kitty upgrade" in error
+
+
+@pytest.mark.parametrize("current", ["3.2.7", "3.2.8", "4.0.0rc1", "4.0.0rc8"])
+def test_target_validator_accepts_a_project_at_or_above_the_upgrade_floor(current: str) -> None:
+    from specify_cli.upgrade.runner import validate_upgrade_target
+
+    assert validate_upgrade_target(current, "4.0.0") is None
+
+
+def test_target_validator_refuses_an_unknown_version_project_without_a_ledger(tmp_path: Path) -> None:
+    """No readable version and no migration ledger: the project cannot be shown to be at the floor."""
+    from specify_cli.upgrade.runner import UPGRADE_FLOOR_REFUSED, validate_upgrade_target
+
+    (tmp_path / ".kittify").mkdir()
+
+    error = validate_upgrade_target("unknown", "4.0.0", tmp_path)
+
+    assert error is not None
+    assert error.startswith(f"{UPGRADE_FLOOR_REFUSED}: ")
+    assert ".kittify/metadata.yaml" in error
+
+
+@pytest.mark.parametrize("ledger", [".kittify/migration-ledger.jsonl", ".kittify/migrations/clone-local.jsonl"])
+def test_target_validator_accepts_an_unknown_version_project_with_a_ledger(tmp_path: Path, ledger: str) -> None:
+    """Only releases at or above the floor write the ledger, so its presence proves the floor."""
+    from specify_cli.upgrade.runner import validate_upgrade_target
+
+    (tmp_path / ledger).parent.mkdir(parents=True)
+    (tmp_path / ledger).write_text("", encoding="utf-8")
+
+    assert validate_upgrade_target("unknown", "4.0.0", tmp_path) is None
+
+
+def test_target_validator_leaves_a_directory_without_kittify_alone(tmp_path: Path) -> None:
+    from specify_cli.upgrade.runner import validate_upgrade_target
+
+    assert validate_upgrade_target("unknown", "4.0.0", tmp_path) is None
+
+
+def test_upgrade_refuses_a_project_below_the_floor_and_writes_nothing(tmp_path: Path) -> None:
+    """The real command exits non-zero with the floor remedy, before any migration runs."""
+    from specify_cli.upgrade.runner import UPGRADE_FLOOR_REFUSED
+
+    project = tmp_path / "proj"
+    _init_project(project, version="3.2.6")
+    metadata_before = (project / ".kittify/metadata.yaml").read_bytes()
+
+    result = _run_upgrade(["--yes", "--no-worktrees", "--json"], cwd=project)
+
+    assert result.exit_code != 0, result.output
+    assert UPGRADE_FLOOR_REFUSED in result.output
+    assert (project / ".kittify/metadata.yaml").read_bytes() == metadata_before
+    assert not (project / ".kittify/migration-ledger.jsonl").exists()
+    status = subprocess.run(["git", "status", "--porcelain"], cwd=project, capture_output=True, text=True, check=True)
+    assert status.stdout == ""
 
 
 _test_app = typer.Typer(add_completion=False)

@@ -154,18 +154,68 @@ def _display_version(value: str) -> str:
     return escaped if len(escaped) <= 256 else escaped[:253] + "..."
 
 
-def validate_upgrade_target(from_version: str, target_version: str) -> str | None:
-    """Validate PEP 440 before selection; equal and future targets remain eligible."""
+#: The oldest project version this CLI upgrades from. Migrations for older
+#: projects were removed; such a project upgrades through this release first.
+UPGRADE_FLOOR_VERSION = "3.2.7"
+
+#: Error code that starts the refusal for a project below the upgrade floor.
+UPGRADE_FLOOR_REFUSED = "UPGRADE_FLOOR_REFUSED"
+
+
+def _below_floor_refusal(from_version: str) -> str:
+    floor = UPGRADE_FLOOR_VERSION
+    return (
+        f"{UPGRADE_FLOOR_REFUSED}: this project was last upgraded by spec-kitty {_display_version(from_version)}, "
+        f"older than {floor}, the oldest version this release upgrades from. Upgrade through {floor} first: "
+        f"install spec-kitty-cli=={floor} (for example `pipx install --force spec-kitty-cli=={floor}`), "
+        "run `spec-kitty upgrade` in this project and commit the result, then reinstall this release and run "
+        "`spec-kitty upgrade` again. See docs/migrations/upgrade-floor.md."
+    )
+
+
+def _unknown_version_refusal(project_path: Path | None) -> str | None:
+    """Refuse a project with no readable version unless its migration ledger proves it is recent.
+
+    Every release that writes the ledger (4.0.0rc8 or later) is above the floor; a
+    project with ``.kittify/`` but neither a readable version nor a ledger cannot be
+    shown to be at the floor, so its missing migrations would be skipped silently.
+    """
+    if project_path is None or not (project_path / KITTIFY_DIR).is_dir():
+        return None
+    ledger = MigrationLedger(project_path)
+    if ledger.tracked_path.exists() or ledger.clone_local_path.exists():
+        return None
+    floor = UPGRADE_FLOOR_VERSION
+    return (
+        f"{UPGRADE_FLOOR_REFUSED}: this project records no Spec Kitty version (.kittify/metadata.yaml is "
+        f"missing or unreadable) and has no migration ledger, so it cannot be shown to be at {floor} or later. "
+        f"If Spec Kitty {floor} or later last upgraded it, restore .kittify/metadata.yaml from the project's "
+        f"history. Otherwise upgrade through {floor} first: install spec-kitty-cli=={floor}, run "
+        "`spec-kitty upgrade` and commit the result, then reinstall this release and run `spec-kitty upgrade` "
+        "again. See docs/migrations/upgrade-floor.md."
+    )
+
+
+def validate_upgrade_target(from_version: str, target_version: str, project_path: Path | None = None) -> str | None:
+    """Validate PEP 440 before selection; equal and future targets remain eligible.
+
+    A project whose recorded version is below :data:`UPGRADE_FLOOR_VERSION` is
+    refused: the migrations that would bring it to the floor are not shipped. With
+    *project_path*, a project whose version is unknown is refused too unless it holds
+    a migration ledger.
+    """
     try:
         requested = Version(target_version)
     except InvalidVersion:
         return f"Invalid upgrade target version: {_display_version(target_version)}"
     if from_version == "unknown":
-        return None
+        return _unknown_version_refusal(project_path)
     try:
         current = Version(from_version)
     except InvalidVersion:
         return f"Invalid project metadata version: {_display_version(from_version)}"
+    if current < Version(UPGRADE_FLOOR_VERSION):
+        return _below_floor_refusal(from_version)
     if requested < current:
         return f"Refusing to downgrade project metadata from {_display_version(from_version)} to {_display_version(target_version)}"
     return None
@@ -333,7 +383,7 @@ class MigrationRunner:
             dry_run=dry_run,
         )
 
-        validation_error = validate_upgrade_target(from_version, target_version)
+        validation_error = validate_upgrade_target(from_version, target_version, self.project_path)
         if validation_error:
             result.success = False
             result.errors.append(validation_error)
