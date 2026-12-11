@@ -413,16 +413,16 @@ def test_invalid_utf8_is_rejected_without_byte_loss(tmp_path: Path) -> None:
 
 def test_superseded_migration_is_a_no_op_through_the_runner(tmp_path: Path) -> None:
     """#6589: the registry holds a superseded substitute, so a run capped at
-    3.2.6rc3 records it ``skipped`` and leaves the blanket ``.cursor/`` row;
+    3.2.7 (below 4.0.0rc8) records it ``skipped`` and leaves the blanket ``.cursor/`` row;
     ``4.0.0rc8_narrow_agent_gitignore`` narrows it (the #2498 case is pinned in
     test_m_4_0_0rc8_narrow_agent_gitignore.py)."""
     _init_git_repo(tmp_path)
-    _write_metadata(tmp_path, "3.2.6rc2")
+    _write_metadata(tmp_path, "3.2.7")
     _write_gitignore(tmp_path, ".gemini/", ".cursor/", ".qwen/")
 
     MigrationRegistry.clear()
     auto_discover_migrations()
-    result = MigrationRunner(tmp_path).upgrade("3.2.6rc3", include_worktrees=False)
+    result = MigrationRunner(tmp_path).upgrade("3.2.7", include_worktrees=False)
 
     assert result.success
     assert NarrowCursorGitignoreMigration.migration_id not in result.migrations_applied

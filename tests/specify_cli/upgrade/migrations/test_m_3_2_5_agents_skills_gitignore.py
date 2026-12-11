@@ -227,7 +227,7 @@ def test_backfill_is_a_superseded_no_op_through_the_runner(tmp_path: Path) -> No
     (projected skills, no ignore coverage) is recorded ``skipped`` and left as is;
     ``4.0.0rc8_narrow_agent_gitignore`` owns the agent ignores now."""
     _init_git_repo(tmp_path)
-    _write_metadata(tmp_path, "3.2.5")
+    _write_metadata(tmp_path, "3.2.7")
     _write_gitignore(tmp_path, ".kittify/sync-state.json")
     _project_machine_local_skill(tmp_path)
     before = tmp_path.joinpath(".gitignore").read_text(encoding="utf-8")
@@ -235,7 +235,7 @@ def test_backfill_is_a_superseded_no_op_through_the_runner(tmp_path: Path) -> No
     MigrationRegistry.clear()
     auto_discover_migrations()
     _settle_all_except(tmp_path, AgentsSkillsGitignoreBackfillMigration.migration_id)
-    result = MigrationRunner(tmp_path).upgrade("3.2.5", include_worktrees=False)
+    result = MigrationRunner(tmp_path).upgrade("3.2.7", include_worktrees=False)
 
     assert result.success
     assert AgentsSkillsGitignoreBackfillMigration.migration_id not in result.migrations_applied
@@ -253,7 +253,7 @@ def test_superseded_backfill_leaves_a_worktree_checkout_alone(tmp_path: Path) ->
     """#6589: the superseded backfill writes nothing in a lane worktree either,
     even when include_worktrees=True reaches it through the #2392 worktree seam."""
     _init_git_repo(tmp_path)
-    _write_metadata(tmp_path, "3.2.5")
+    _write_metadata(tmp_path, "3.2.7")
     _write_gitignore(tmp_path, ".kittify/sync-state.json")  # missing both old entries
 
     # Simulate a lane worktree: a subdirectory under .worktrees/ with kitty-specs/
@@ -265,7 +265,7 @@ def test_superseded_backfill_leaves_a_worktree_checkout_alone(tmp_path: Path) ->
 
     MigrationRegistry.clear()
     auto_discover_migrations()
-    result = MigrationRunner(tmp_path).upgrade("3.2.5", include_worktrees=True)
+    result = MigrationRunner(tmp_path).upgrade("3.2.7", include_worktrees=True)
 
     assert result.success
     assert AgentsSkillsGitignoreBackfillMigration.migration_id not in result.migrations_applied

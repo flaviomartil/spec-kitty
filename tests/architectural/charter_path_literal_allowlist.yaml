@@ -72,7 +72,10 @@
 # ActiveCharterManager.merge_defaults (and the pack_manager _CHARTER_FILENAME
 # constant only it used) were deleted, so both pack_manager.py sites are gone
 # from the census, not relocated.
-charter_path_literal_baseline: 42
+# DRAINED 2026-12-11 (upgrade floor 3.2.7): 42 -> 29. The 102 migrations below
+# the floor were deleted with their 13 allow-listed charter path literals, so
+# those sites are gone from the census, not relocated. FLOOR lowered to match.
+charter_path_literal_baseline: 29
 
 charter_path_literals:
 - file: src/charter/activation/compiler.py

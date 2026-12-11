@@ -19,12 +19,12 @@ from tests.upgrade._legacy_upgrade_fixture import build_legacy, flat, git, run_u
 
 pytestmark = [pytest.mark.git_repo, pytest.mark.non_sandbox, pytest.mark.regression]
 
-_LEGACY_ID = "3.0.0_canonical_context"
+_LEGACY_ID = "4.0.0rc8_backfill_migration_ledger"
 _OPERATOR_COMMENT = "# operator: do not remove this team note"
 
 
 def _legacy_metadata(**extra_spec_kitty: object) -> dict[str, object]:
-    block: dict[str, object] = {"version": "2.1.0", "initialized_at": "2026-01-01T00:00:00", "custom_flag": True}
+    block: dict[str, object] = {"version": "3.2.7", "initialized_at": "2026-01-01T00:00:00", "custom_flag": True}
     block.update(extra_spec_kitty)
     return {"spec_kitty": block, "operator_note": "keep-me"}
 
@@ -71,7 +71,8 @@ def test_final_metadata_after_legacy_upgrade_is_canonical_and_keeps_operator_key
     data = _final(project)
     spec_kitty = data["spec_kitty"]
     assert isinstance(spec_kitty, dict)
-    # The legacy migration really ran (a red below is about the final file, not the fixture).
+    # A migration really ran (a red below is about the final file, not the fixture): the
+    # ledger backfill is selected on every pre-ledger project such as this one.
     assert _applied(project).get(_LEGACY_ID) == "success"
     assert spec_kitty["schema_version"] == CURRENT_SCHEMA_VERSION
     assert isinstance(spec_kitty["schema_capabilities"], dict), spec_kitty.get("schema_capabilities")

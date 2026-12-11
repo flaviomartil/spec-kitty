@@ -219,10 +219,7 @@ def test_dated_project_removes_marked_command_file_under_an_empty_home(tmp_path:
     base = _head(project)
     before = _ledger_results(project)
     assert target.is_file(), "fixture must carry the generated project-local command file"
-    assert [before[migration_id] for migration_id in GLOBALIZATION_MIGRATIONS] == [
-        "skipped",
-        "skipped",
-    ]
+    assert [before[migration_id] for migration_id in GLOBALIZATION_MIGRATIONS] == ["skipped"]
 
     result = _run_upgrade(project)
 

@@ -391,7 +391,7 @@ def _write(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-def post_ledger_fixture(root: Path, *, omit: tuple[str, ...] = ()) -> Path:
+def post_ledger_fixture(root: Path) -> Path:
     """A ledger project: the #66 reset-shape allow lists (frozen default snapshots), the default kind gate and deny entries."""
     subprocess.run(["git", "init", "-q", str(root)], check=True)
     _write(root / ".kittify" / "config.yaml", "{}\n")
@@ -402,7 +402,7 @@ def post_ledger_fixture(root: Path, *, omit: tuple[str, ...] = ()) -> Path:
         **{key: sorted(snapshots[0]) for key, snapshots in DEFAULT_SNAPSHOTS.items()},
         **FIXTURE_DENY,
     }
-    seed_activation_ledger(root, **{key: value for key, value in values.items() if key not in omit})
+    seed_activation_ledger(root, **values)
     return root
 
 
