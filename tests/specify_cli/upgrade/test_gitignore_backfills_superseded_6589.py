@@ -41,7 +41,7 @@ from specify_cli.upgrade.migrations.m_4_0_0rc9_report_newly_visible_agent_files 
 from specify_cli.upgrade.migrations.m_unify_charter_activation import UnifyCharterActivationMigration
 from specify_cli.upgrade.registry import MigrationRegistry
 from specify_cli.upgrade.runner import MigrationRunner
-from specify_cli.upgrade.supersession import SUPERSEDED_MIGRATIONS
+from specify_cli.upgrade.supersession import REMOVED_SUCCESSORS, SUPERSEDED_MIGRATIONS
 
 pytestmark = [pytest.mark.integration, pytest.mark.git_repo]
 
@@ -168,6 +168,10 @@ def test_every_supersession_entry_names_registered_manifest_migrations() -> None
     assert SUPERSEDED_MIGRATIONS
     for superseded, successor in SUPERSEDED_MIGRATIONS.items():
         assert MigrationRegistry.get_by_id(superseded) is not None, superseded
+        if successor in REMOVED_SUCCESSORS:
+            # Removed below the upgrade floor; the superseded no-op keeps its note.
+            assert MigrationRegistry.get_by_id(successor) is None, successor
+            continue
         assert MigrationRegistry.get_by_id(successor) is not None, successor
         assert manifest.index(superseded) < manifest.index(successor), (superseded, successor)
         assert successor not in SUPERSEDED_MIGRATIONS
