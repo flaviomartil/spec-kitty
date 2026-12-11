@@ -22,7 +22,7 @@ from specify_cli.migration.schema_version import REQUIRED_SCHEMA_VERSION
 
 from . import autocommit
 from .detector import VersionDetector
-from .ledger import SETTLED_RESULT, SKIPPED_RESULT, MigrationLedger, build_record
+from .ledger import SETTLED_RESULT, SKIPPED_RESULT, LedgerEvidenceError, MigrationLedger, build_record, recorded_cli_versions
 from .metadata import _METADATA_HEADER, ProjectMetadata, VersionStamp, canonical_schema_capabilities
 from .migrations.base import BaseMigration, MigrationResult, MigrationStateUnreadableError, legacy_upgrade_scope
 from .registry import MigrationRegistry
@@ -173,22 +173,48 @@ def _below_floor_refusal(from_version: str) -> str:
     )
 
 
-def _unknown_version_refusal(project_path: Path | None) -> str | None:
-    """Refuse a project with no readable version unless its migration ledger proves it is recent.
+def _ledger_floor_shortfall(project_path: Path) -> str | None:
+    """Why the migration ledger does not show this project at the floor, or ``None`` when it does.
 
-    Every release that writes the ledger (4.0.0rc8 or later) is above the floor; a
-    project with ``.kittify/`` but neither a readable version nor a ledger cannot be
-    shown to be at the floor, so its missing migrations would be skipped silently.
+    No release at or below the floor writes the ledger, and every record carries the
+    version of the CLI that wrote it. So a ledger proves the floor only when it reads
+    cleanly, holds at least one record, and some record names a release at or above
+    the floor. Mere presence of the file proves nothing.
+    """
+    try:
+        versions = recorded_cli_versions(project_path)
+    except LedgerEvidenceError as exc:
+        return f"its migration ledger is malformed ({exc})"
+    if versions is None:
+        return "it has no migration ledger"
+    if not versions:
+        return "its migration ledger is empty"
+    floor = Version(UPGRADE_FLOOR_VERSION)
+    for recorded in versions:
+        try:
+            if Version(recorded) >= floor:
+                return None
+        except InvalidVersion:
+            continue
+    return f"no record in its migration ledger was written by spec-kitty {UPGRADE_FLOOR_VERSION} or later"
+
+
+def _unknown_version_refusal(project_path: Path | None) -> str | None:
+    """Refuse a project with no readable version unless its migration ledger proves it is at the floor.
+
+    A project with ``.kittify/`` but neither a readable version nor ledger evidence
+    cannot be shown to be at the floor, so its missing migrations would be skipped
+    silently.
     """
     if project_path is None or not (project_path / KITTIFY_DIR).is_dir():
         return None
-    ledger = MigrationLedger(project_path)
-    if ledger.tracked_path.exists() or ledger.clone_local_path.exists():
+    shortfall = _ledger_floor_shortfall(project_path)
+    if shortfall is None:
         return None
     floor = UPGRADE_FLOOR_VERSION
     return (
         f"{UPGRADE_FLOOR_REFUSED}: this project records no Spec Kitty version (.kittify/metadata.yaml is "
-        f"missing or unreadable) and has no migration ledger, so it cannot be shown to be at {floor} or later. "
+        f"missing or unreadable) and {shortfall}, so it cannot be shown to be at {floor} or later. "
         f"If Spec Kitty {floor} or later last upgraded it, restore .kittify/metadata.yaml from the project's "
         f"history. Otherwise upgrade through {floor} first: install spec-kitty-cli=={floor}, run "
         "`spec-kitty upgrade` and commit the result, then reinstall this release and run `spec-kitty upgrade` "
@@ -201,8 +227,8 @@ def validate_upgrade_target(from_version: str, target_version: str, project_path
 
     A project whose recorded version is below :data:`UPGRADE_FLOOR_VERSION` is
     refused: the migrations that would bring it to the floor are not shipped. With
-    *project_path*, a project whose version is unknown is refused too unless it holds
-    a migration ledger.
+    *project_path*, a project whose version is unknown is refused too unless its
+    migration ledger shows a release at or above the floor wrote to it.
     """
     try:
         requested = Version(target_version)

@@ -102,15 +102,61 @@ def test_target_validator_refuses_an_unknown_version_project_without_a_ledger(tm
     assert ".kittify/metadata.yaml" in error
 
 
-@pytest.mark.parametrize("ledger", [".kittify/migration-ledger.jsonl", ".kittify/migrations/clone-local.jsonl"])
-def test_target_validator_accepts_an_unknown_version_project_with_a_ledger(tmp_path: Path, ledger: str) -> None:
-    """Only releases at or above the floor write the ledger, so its presence proves the floor."""
+_LEDGER_PARTITIONS = [".kittify/migration-ledger.jsonl", ".kittify/migrations/clone-local.jsonl"]
+
+
+def _ledger_line(cli_version: str, migration_id: str = "4.0.0rc8_backfill_migration_ledger") -> str:
+    return json.dumps(
+        {
+            "id": migration_id,
+            "applied_at": "2026-11-01T12:00:00+00:00",
+            "result": "success",
+            "identity": migration_id,
+            "content_hash": "0" * 64,
+            "cli_version": cli_version,
+        }
+    )
+
+
+def _write_ledger(root: Path, partition: str, lines: list[str]) -> None:
+    (root / ".kittify").mkdir(exist_ok=True)
+    (root / partition).parent.mkdir(parents=True, exist_ok=True)
+    (root / partition).write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
+
+
+@pytest.mark.parametrize("partition", _LEDGER_PARTITIONS)
+def test_target_validator_accepts_an_unknown_version_project_whose_ledger_proves_the_floor(tmp_path: Path, partition: str) -> None:
+    """A well-formed ledger record written by a release at or above the floor establishes eligibility."""
     from specify_cli.upgrade.runner import validate_upgrade_target
 
-    (tmp_path / ledger).parent.mkdir(parents=True)
-    (tmp_path / ledger).write_text("", encoding="utf-8")
+    _write_ledger(tmp_path, partition, [_ledger_line("4.0.0rc1", "3.2.6_retired_step"), _ledger_line("4.0.0rc8")])
 
     assert validate_upgrade_target("unknown", "4.0.0", tmp_path) is None
+
+
+@pytest.mark.parametrize(
+    ("lines", "reason"),
+    [
+        ([], "is empty"),
+        (["{not json"], "is malformed"),
+        ([_ledger_line("4.0.0rc8"), '{"id": "no-other-fields"}'], "is malformed"),
+        (['["a", "list"]'], "is malformed"),
+        ([_ledger_line("3.2.6"), _ledger_line("0.0.0-dev")], "no record"),
+        ([_ledger_line("unknown")], "no record"),
+    ],
+    ids=["empty", "not-json", "record-missing-fields", "not-an-object", "below-floor-versions", "no-version"],
+)
+def test_target_validator_refuses_an_unknown_version_project_whose_ledger_proves_nothing(tmp_path: Path, lines: list[str], reason: str) -> None:
+    """An empty, malformed or implausible ledger is not evidence that the project is at the floor."""
+    from specify_cli.upgrade.runner import UPGRADE_FLOOR_REFUSED, validate_upgrade_target
+
+    _write_ledger(tmp_path, _LEDGER_PARTITIONS[0], lines)
+
+    error = validate_upgrade_target("unknown", "4.0.0", tmp_path)
+
+    assert error is not None
+    assert error.startswith(f"{UPGRADE_FLOOR_REFUSED}: ")
+    assert reason in error
 
 
 def test_target_validator_leaves_a_directory_without_kittify_alone(tmp_path: Path) -> None:

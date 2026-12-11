@@ -61,3 +61,21 @@ project that one of them created. You do not need any intermediate release.
 The refusal reads the version from `.kittify/metadata.yaml`. If that file is out of date (for
 example, it was restored from an old commit), restore the current file from your project's
 history instead of reinstalling 3.2.7.
+
+## If the refusal says the project records no version
+
+When `.kittify/metadata.yaml` is missing, `spec-kitty upgrade` falls back to the project's
+migration ledger (`.kittify/migration-ledger.jsonl`, or the per-clone
+`.kittify/migrations/clone-local.jsonl`). Every ledger record names the Spec Kitty release that
+wrote it, and no release older than 3.2.7 writes a ledger. So the upgrade goes ahead when some
+record was written by 3.2.7 or later. It is refused when there is no ledger, when the ledger is
+empty, when a line of it is not a valid record, or when no record names 3.2.7 or later.
+
+Restore `.kittify/metadata.yaml` from your project's history and run `spec-kitty upgrade` again.
+If the project has never been upgraded by 3.2.7 or later, follow the steps above.
+
+## Records of removed migrations
+
+Your migration ledger keeps the records of migrations this release no longer ships.
+`spec-kitty migrate ledger` lists them separately, as steps this release no longer ships. They
+are history, not errors, and `spec-kitty upgrade` ignores them.
