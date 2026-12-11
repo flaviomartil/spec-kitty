@@ -561,7 +561,7 @@ def _stamp_charter_bundle_version(
 _register_migration(1, migrate_v1_to_v2)
 
 
-def run_migration(
+def _run_migration(
     from_version: int, bundle_root: Path, dry_run: bool = False
 ) -> MigrationResult:
     """Run the registered migration for the given from-version.

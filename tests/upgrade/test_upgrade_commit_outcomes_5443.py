@@ -166,7 +166,10 @@ def test_clean_legacy_upgrade_commits(tmp_path: Path, agents: list[str], home: H
     assert stamped["spec_kitty"]["schema_version"] == CURRENT_SCHEMA_VERSION
     assert "Manual review required" not in result.stdout
     assert status_z(project, env) == []
-    if home == "warm":
+    # A supported project is stamped past 3.1.2, so 4.0.0rc8_stamp_globalize_commands removes a
+    # configured agent's generated command whatever the home holds (#6954); with no agent
+    # configured, the command directory is not the upgrade's to touch.
+    if agents:
         assert ("D", _IMPLEMENT) in commit_files(project, env, revs[0])
         assert not (project / _IMPLEMENT).exists()
     else:

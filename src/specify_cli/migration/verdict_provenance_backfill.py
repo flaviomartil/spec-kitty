@@ -4,7 +4,7 @@ Populates the event authority (``status.events.jsonl``) for **every** existing
 mission before any verdict reader flips to being event-sourced only. Scope is
 strictly:
 
-1. **Backfill** (:func:`backfill_verdict_provenance`): reduce each WP's
+1. **Backfill** (:func:`_backfill_verdict_provenance`): reduce each WP's
    terminal ``review-cycle-N.md`` verdict into a hand-constructed
    ``review_result`` event, when the event log carries no ``review_result``
    opinion for that WP yet.
@@ -134,7 +134,7 @@ class ProvenanceFinding:
 
 @dataclass(frozen=True)
 class BackfillOutcome:
-    """Result of one :func:`backfill_verdict_provenance` run.
+    """Result of one :func:`_backfill_verdict_provenance` run.
 
     ``appended_wp_ids`` is empty on a fully-converged re-run (G1) -- this is
     the idempotency witness a caller/test asserts on, not a bare count.
@@ -400,7 +400,7 @@ def _backfill_event_for_wp(
     )
 
 
-def backfill_verdict_provenance(feature_dir: Path) -> BackfillOutcome:
+def _backfill_verdict_provenance(feature_dir: Path) -> BackfillOutcome:
     """Idempotently backfill ``status.events.jsonl`` from terminal ``.md``
     verdicts (FR-012 core).
 
@@ -468,7 +468,7 @@ def _collect_backfill_events(feature_dir: Path, mission_id: str | None) -> tuple
 
 # Public surface. ``stranded_verdict_findings`` is imported by the ``spec-kitty
 # accept`` provenance diagnostic (``specify_cli.cli.commands.accept``).
-# ``backfill_verdict_provenance`` lost its only ``src/`` caller, the upgrade
+# ``_backfill_verdict_provenance`` lost its only ``src/`` caller, the upgrade
 # migration ``m_zz_verdict_provenance_backfill``, when the migrations below the
 # 3.2.7 upgrade floor were removed (3.2.7 runs that backfill), so it is off the
 # star-export surface again; tests reach it by explicit import. The remaining
