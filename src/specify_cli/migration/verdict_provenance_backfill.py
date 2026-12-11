@@ -466,26 +466,16 @@ def _collect_backfill_events(feature_dir: Path, mission_id: str | None) -> tuple
     return events, appended_wp_ids
 
 
-# Public surface (re-declared post-wiring, verdict-seam-write-unification-
-# 01KZ9Q35 pre-merge remediation, 2026-08-06). The two entry points below now
-# have live ``src/`` importers, so the ``__all__`` demotion the post-merge
-# green-up applied (when this was a caller-less library) is reversed:
-#
-# - ``backfill_verdict_provenance`` is imported+called by the auto-discovered
-#   upgrade migration ``specify_cli.upgrade.migrations.
-#   m_zz_verdict_provenance_backfill`` (the FR-012/SC-008 wiring).
-# - ``stranded_verdict_findings`` is imported by that same migration's
-#   ``detect``/dry-run preview AND by the ``spec-kitty accept`` provenance
-#   diagnostic (``specify_cli.cli.commands.accept``).
-#
-# Both therefore pass ``tests/architectural/test_no_dead_symbols.py`` (each has
-# a non-test ``src/`` caller). The remaining module-internal helpers
-# (``terminal_review_artifact``, ``BackfillOutcome``, ...) stay ordinary
-# module-level names, reachable by tests via explicit imports but off the
-# star-export surface. #3236 now tracks ONLY the function-level census-
+# Public surface. ``stranded_verdict_findings`` is imported by the ``spec-kitty
+# accept`` provenance diagnostic (``specify_cli.cli.commands.accept``).
+# ``backfill_verdict_provenance`` lost its only ``src/`` caller, the upgrade
+# migration ``m_zz_verdict_provenance_backfill``, when the migrations below the
+# 3.2.7 upgrade floor were removed (3.2.7 runs that backfill), so it is off the
+# star-export surface again; tests reach it by explicit import. The remaining
+# module-internal helpers (``terminal_review_artifact``, ``BackfillOutcome``, ...)
+# stay ordinary module-level names. #3236 tracks ONLY the function-level census-
 # exclusion narrowing (``_legacy_frontmatter_verdict``'s disclosed reader blind
-# spot), not the wiring -- which this remediation closes.
+# spot).
 __all__ = [
-    "backfill_verdict_provenance",
     "stranded_verdict_findings",
 ]

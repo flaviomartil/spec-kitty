@@ -785,6 +785,11 @@ entries:
 - module: specify_cli.upgrade.migrations
   name: MigrationDiscoveryError
   category: category_b_grandfathered_legacy
+# A shipped migration module (never edited, DIRECTIVE_044) still exports it; its last src
+# caller (cli.commands.agent.config) now reads agent_utils.directories, which is the authority.
+- module: specify_cli.upgrade.migrations.m_0_9_1_complete_lane_migration
+  name: AGENT_DIR_TO_KEY
+  category: category_b_grandfathered_legacy
 - module: specify_cli.validators.paths
   name: PathValidationResult
   category: category_b_grandfathered_legacy

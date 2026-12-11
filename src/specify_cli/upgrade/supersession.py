@@ -70,7 +70,8 @@ _CARRIED_ATTRIBUTES = (
 #: floor. The superseded migration stays a recorded no-op under the same
 #: ``superseded_by`` text, so the ledger records it already wrote keep reading
 #: the same; only the successor no longer ships.
-REMOVED_SUCCESSORS: frozenset[str] = frozenset({"0.9.1_residue_safe_complete_migration"})
+_REMOVED_SUCCESSORS: frozenset[str] = frozenset({"0.9.1_residue_safe_complete_migration"})
+
 
 def superseded_note(successor_id: str) -> str:
     """The ``superseded_by`` text for a migration replaced by *successor_id*."""
