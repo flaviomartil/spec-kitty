@@ -173,7 +173,7 @@ def _seed_full_ledger(root: Path) -> None:
         ledger.append(build_record(migration, "success"))
 
 
-def _init_project(root: Path, *, version: str = "1.0.0a1", up_to_date: bool = False) -> None:
+def _init_project(root: Path, *, version: str = "4.0.0a1", up_to_date: bool = False) -> None:
     """A minimal, real git-backed Spec Kitty project.
 
     With ``up_to_date=True`` the full migration ledger is seeded before the
@@ -222,7 +222,7 @@ def test_no_migrations_outcome_prints_completion_and_exits_zero(tmp_path: Path) 
     _init_project(project, up_to_date=True)
 
     result = _run_upgrade(
-        ["--target", "1.0.0a1", "--yes", "--no-worktrees", "--json"],
+        ["--target", "4.0.0a1", "--yes", "--no-worktrees", "--json"],
         cwd=project,
     )
 
@@ -239,7 +239,7 @@ def test_no_migrations_outcome_prints_completion_human_mode(tmp_path: Path) -> N
     project = tmp_path / "proj"
     _init_project(project, up_to_date=True)
 
-    result = _run_upgrade(["--target", "1.0.0a1", "--yes", "--no-worktrees"], cwd=project)
+    result = _run_upgrade(["--target", "4.0.0a1", "--yes", "--no-worktrees"], cwd=project)
 
     assert result.exit_code == 0, result.output
     assert "already up to date" in result.output.lower()
@@ -258,7 +258,7 @@ def test_project_yes_full_success_exits_zero_with_printed_outcome(tmp_path: Path
     _init_project(project, up_to_date=True)
 
     result = _run_upgrade(
-        ["--project", "--yes", "--no-worktrees", "--target", "1.0.0a1"],
+        ["--project", "--yes", "--no-worktrees", "--target", "4.0.0a1"],
         cwd=project,
     )
 
@@ -290,7 +290,7 @@ def test_failed_run_exit_code_equals_outcome_exit_code(tmp_path: Path, monkeypat
     )
 
     result = _run_upgrade(
-        ["--target", "1.0.0a1", "--yes", "--no-worktrees", "--json"],
+        ["--target", "4.0.0a1", "--yes", "--no-worktrees", "--json"],
         cwd=project,
     )
 
@@ -311,7 +311,7 @@ def test_failed_run_exit_code_equals_outcome_exit_code_human_mode(tmp_path: Path
         _fail_retained_activation_apply,
     )
 
-    result = _run_upgrade(["--target", "1.0.0a1", "--yes", "--no-worktrees"], cwd=project)
+    result = _run_upgrade(["--target", "4.0.0a1", "--yes", "--no-worktrees"], cwd=project)
 
     assert result.exit_code == 1
     # The error is rendered AND the run closes on the failure verdict, with no
@@ -350,7 +350,7 @@ def _setup_minimal_kittify_project(project_path: Path) -> None:
     kittify_dir.mkdir()
     (kittify_dir / "metadata.yaml").write_text(
         "spec_kitty:\n"
-        "  version: '1.0.0a1'\n"
+        "  version: '4.0.0a1'\n"
         "  initialized_at: '2026-01-01T00:00:00'\n"
         "environment:\n"
         "  python_version: '3.12'\n"
@@ -366,9 +366,9 @@ def _stub_fake_migration_run(monkeypatch: pytest.MonkeyPatch) -> None:
     mechanics are out of scope here — only the finalizer's post-migration
     reporting tail is under test)."""
     fake_migration = MagicMock(
-        migration_id="3.2.0a4_fake_churn_migration",
+        migration_id="4.0.0a4_fake_churn_migration",
         description="fake migration for FIX-1 coverage",
-        target_version="3.2.0a4",
+        target_version="4.0.0a4",
     )
     monkeypatch.setattr(
         "specify_cli.upgrade.registry.MigrationRegistry.get_applicable",
@@ -378,10 +378,10 @@ def _stub_fake_migration_run(monkeypatch: pytest.MonkeyPatch) -> None:
         "specify_cli.upgrade.runner.MigrationRunner.upgrade",
         lambda self, *args, **kwargs: UpgradeResult(
             success=True,
-            from_version="1.0.0a1",
-            to_version="3.2.0a4",
-            migrations_applied=["3.2.0a4_fake_churn_migration"],
-            migration_results={"3.2.0a4_fake_churn_migration": MigrationResult(success=True)},
+            from_version="4.0.0a1",
+            to_version="4.0.0a4",
+            migrations_applied=["4.0.0a4_fake_churn_migration"],
+            migration_results={"4.0.0a4_fake_churn_migration": MigrationResult(success=True)},
         ),
     )
 
@@ -417,7 +417,7 @@ def test_auto_commit_disabled_reports_left_uncommitted_human_mode(tmp_path: Path
         yes=False,
         no_nag=False,
         force=True,
-        target="3.2.0a4",
+        target="4.0.0a4",
         json_output=False,
         verbose=False,
         no_worktrees=True,
@@ -452,7 +452,7 @@ def test_auto_commit_disabled_json_mode_still_reports_auto_committed_false(
         yes=False,
         no_nag=False,
         force=True,
-        target="3.2.0a4",
+        target="4.0.0a4",
         json_output=True,
         verbose=False,
         no_worktrees=True,
@@ -490,9 +490,9 @@ def test_auto_commit_disabled_worktree_decision_reaches_runner_fanout(tmp_path: 
     assert autocommit.should_auto_commit_for_worktree(project_path, dry_run=False) is False
 
     fake_migration = MagicMock(
-        migration_id="3.2.0a4_fake_churn_migration",
+        migration_id="4.0.0a4_fake_churn_migration",
         description="fake migration for FIX-2 coverage",
-        target_version="3.2.0a4",
+        target_version="4.0.0a4",
     )
     monkeypatch.setattr(
         "specify_cli.upgrade.registry.MigrationRegistry.get_applicable",
@@ -505,10 +505,10 @@ def test_auto_commit_disabled_worktree_decision_reaches_runner_fanout(tmp_path: 
         captured_auto_commit.append(bool(kwargs.get("auto_commit")))
         return UpgradeResult(
             success=True,
-            from_version="1.0.0a1",
-            to_version="3.2.0a4",
-            migrations_applied=["3.2.0a4_fake_churn_migration"],
-            migration_results={"3.2.0a4_fake_churn_migration": MigrationResult(success=True)},
+            from_version="4.0.0a1",
+            to_version="4.0.0a4",
+            migrations_applied=["4.0.0a4_fake_churn_migration"],
+            migration_results={"4.0.0a4_fake_churn_migration": MigrationResult(success=True)},
         )
 
     monkeypatch.setattr(
@@ -522,7 +522,7 @@ def test_auto_commit_disabled_worktree_decision_reaches_runner_fanout(tmp_path: 
         yes=False,
         no_nag=False,
         force=True,
-        target="3.2.0a4",
+        target="4.0.0a4",
         json_output=True,
         verbose=False,
         no_worktrees=False,  # the fan-out decision is only wired when worktrees are in play
@@ -597,7 +597,7 @@ def test_dry_run_repair_assessment_failure_is_visible_and_write_free(
 
     monkeypatch.setattr(repair_assessment, "prepare_upgrade_repairs", failed_assessment)
     before = snapshot({"project": project})
-    args = ["--dry-run", "--target", "1.0.0a1", "--no-worktrees", "--yes"]
+    args = ["--dry-run", "--target", "4.0.0a1", "--no-worktrees", "--yes"]
     result = _run_upgrade(args + (["--json"] if machine else []), cwd=project)
     assert result.exit_code == 1, result.output
     assert "Supporting repair preview incomplete" in result.output
@@ -623,7 +623,7 @@ def test_dry_run_oversized_repair_notice_respects_json_text_bound(
     notice = "Supporting repair preview incomplete: " + "x" * 2048
     monkeypatch.setattr(upgrade_cmd, "_supporting_repair_preview", lambda _: (notice, True))
     before = snapshot({"project": project})
-    result = _run_upgrade(["--dry-run", "--target", "1.0.0a1", "--no-worktrees", "--yes", "--json"], cwd=project)
+    result = _run_upgrade(["--dry-run", "--target", "4.0.0a1", "--no-worktrees", "--yes", "--json"], cwd=project)
     assert result.exit_code == 1, result.output
     payload = json.loads(result.output)
     assert len(payload["rendered_human"]) <= 1024

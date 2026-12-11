@@ -32,15 +32,9 @@ from specify_cli.upgrade.manifest import load_order_manifest
 from specify_cli.upgrade.metadata import ProjectMetadata
 from specify_cli.upgrade.migrations import auto_discover_migrations
 from specify_cli.upgrade.migrations.base import BaseMigration, SupersededMigration
-from specify_cli.upgrade.migrations.m_0_9_0_frontmatter_only_lanes import FrontmatterOnlyLanesMigration
 from specify_cli.upgrade.migrations.m_0_9_1_complete_lane_migration import CompleteLaneMigration
-from specify_cli.upgrade.migrations.m_2_0_6_consistency_sweep import ConsistencySweepMigration
-from specify_cli.upgrade.migrations.m_2_1_4_enforce_command_file_state import EnforceCommandFileStateMigration
-from specify_cli.upgrade.migrations.m_3_0_2_restore_prompt_commands import RestorePromptCommandsMigration302
-from specify_cli.upgrade.migrations.m_3_1_1_normalize_status_json import NormalizeStatusJsonMigration
 from specify_cli.upgrade.migrations.m_3_1_2_globalize_commands import GlobalizeCommandsMigration
 from specify_cli.upgrade.migrations.m_3_2_5_agents_skills_gitignore_backfill import AgentsSkillsGitignoreBackfillMigration
-from specify_cli.upgrade.migrations.m_3_2_6_gate_artifact_merge_drivers import GateArtifactMergeDriverMigration
 from specify_cli.upgrade.migrations.m_3_2_6rc3_narrow_cursor_gitignore import NarrowCursorGitignoreMigration
 from specify_cli.upgrade.migrations.m_4_0_0rc8_narrow_agent_gitignore import NarrowAgentGitignoreMigration
 from specify_cli.upgrade.migrations.m_4_0_0rc9_report_newly_visible_agent_files import ReportNewlyVisibleAgentFilesMigration
@@ -57,22 +51,16 @@ NARROW = NarrowAgentGitignoreMigration.migration_id
 TARGET = "4.0.0rc8"
 
 #: Every shipped class in SUPERSEDED_MIGRATIONS (the #6589 gitignore backfills, the #6669 residue-aware
-#: pairs, the #6547 pre-globalize command writers, the #6954 command-globalization predecessor and the
-#: #7217 stale issue-matrix driver row, and the #7878 agent-folder notice).
+#: lane migration, the #6629 charter-activation promotion, the #6954 command-globalization predecessor
+#: and the #7878 agent-folder notice).
 SHIPPED_SUPERSEDED: dict[str, type[BaseMigration]] = {
     cls.migration_id: cls
     for cls in (
         AgentsSkillsGitignoreBackfillMigration,
         NarrowCursorGitignoreMigration,
-        FrontmatterOnlyLanesMigration,
         CompleteLaneMigration,
-        ConsistencySweepMigration,
-        NormalizeStatusJsonMigration,
         UnifyCharterActivationMigration,
-        EnforceCommandFileStateMigration,
-        RestorePromptCommandsMigration302,
         GlobalizeCommandsMigration,
-        GateArtifactMergeDriverMigration,
         ReportNewlyVisibleAgentFilesMigration,
     )
 }

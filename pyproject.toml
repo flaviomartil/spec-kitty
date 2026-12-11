@@ -2111,7 +2111,6 @@ exclude = [
     "tests/tasks/test_finalize_wps_yaml_versioned.py",
     "tests/tasks/test_frontmatter.py",
     "tests/tasks/test_frontmatter_unit.py",
-    "tests/tasks/test_lane_directory_removal_unit.py",
     "tests/tasks/test_move_task_git_validation_unit.py",
     "tests/tasks/test_planning_workflow_integration.py",
     "tests/tasks/test_pre_commit_wp_guard_unit.py",
