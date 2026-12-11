@@ -13,24 +13,42 @@
 # annotated ties outside the lead block; and every runs-first entry sits in the
 # lead block (a contiguous prefix).
 #
+# Migrations below the 3.2.7 upgrade floor were removed (docs/migrations/upgrade-floor.md);
+# each one still listed carries a '# kept below the 3.2.7 upgrade floor' line naming
+# the live responsibility that keeps it.
+#
 # DO NOT EDIT BY HAND to reorder history: this reproduces registry.get_all()
 # order for the existing migrations (NFR-004 parity).
 
 4.0.0rc8_backfill_migration_ledger  # runs-first: backfill must lead so the same upgrade run sees a populated ledger (ADR 2026-10-17-1 §6)
 charter_pack_cutover  # runs-first: FR-012 (#3732), the cutover runs before every other pending migration after its prerequisites; its first-application check reads the ledger, so it follows the backfill
+# kept below the 3.2.7 upgrade floor -- shared implementation: a superseded no-op whose module kept migrations import; ledger records carry its superseded_by note
 0.9.1_complete_migration
+# kept below the 3.2.7 upgrade floor -- environment provisioning: clone-local, every fresh clone re-applies it
 0.13.1_exclude_worktrees
+# kept below the 3.2.7 upgrade floor -- environment provisioning: clone-local, every fresh clone re-applies it
 3.1.1_event_log_merge_driver  # tie: shares target_version 3.1.1; auto-discovery import order preserved
+# kept below the 3.2.7 upgrade floor -- shared implementation: a superseded no-op whose module its successor imports
 3.1.2_globalize_commands
+# kept below the 3.2.7 upgrade floor -- superseded no-op; its removal belongs to #8088
 3.2.5_agents_skills_gitignore_backfill
+# kept below the 3.2.7 upgrade floor -- environment provisioning: clone-local, every fresh clone re-applies it
 3.2.6_decisions_event_log_merge_driver
+# kept below the 3.2.7 upgrade floor -- environment provisioning: clone-local, every fresh clone re-applies it
 3.2.6_issue_matrix_driver_repoint  # tie: shares target_version 3.2.6rc1; auto-discovery import order preserved
+# kept below the 3.2.7 upgrade floor -- environment provisioning: clone-local, every fresh clone re-applies it
 3.2.6_meta_traces_merge_drivers  # tie: shares target_version 3.2.6rc1; auto-discovery import order preserved
+# kept below the 3.2.7 upgrade floor -- environment provisioning: clone-local, every fresh clone re-applies it
 3.2.7_review_cycle_merge_driver  # tie: shares target_version 3.2.6rc1; auto-discovery import order preserved
+# kept below the 3.2.7 upgrade floor -- historical evidence: a superseded no-op whose ledger record 4.0.0rc8_promote_interview_selections reads
 unify_charter_activation_promote_answers  # tie: shares target_version 3.2.6rc1; auto-discovery import order preserved
+# kept below the 3.2.7 upgrade floor -- operational repair: the doctor provenance check uses its leak detection
 3.2.7_heal_provenance_paths
+# kept below the 3.2.7 upgrade floor -- operational repair: the doctor env-file check names it as its remedy
 3.2.8_provision_kitty_env  # tie: shares target_version 3.2.6rc2; auto-discovery import order preserved
+# kept below the 3.2.7 upgrade floor -- historical data transformation: shipped after 3.2.7, so 3.2.7 projects have not run it (#8095)
 migrate_lifecycle_envelope  # tie: shares target_version 3.2.6rc2; auto-discovery import order preserved
+# kept below the 3.2.7 upgrade floor -- superseded no-op; its removal belongs to #8088
 3.2.6rc3_narrow_cursor_gitignore  # tie: shares target_version 3.2.6rc3; auto-discovery import order preserved
 4_0_0_retired_hosted_target
 4.0.0rc5_decision_index_merge_driver
